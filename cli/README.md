@@ -12,7 +12,7 @@ Everything runs on your computer: your files are not uploaded anywhere.
 - **`fix`** saves redacted copies and checks each one by reading it back. Needs a Pro key.
 - **`verify`** confirms a redacted copy holds nothing from the original. Free.
 
-Works on macOS, Windows and Linux, with Node.js 20 or later.
+Works on macOS, Windows and Linux, with Node.js 22.13 or later.
 
 ## Install
 
