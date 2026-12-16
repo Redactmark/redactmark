@@ -1,0 +1,54 @@
+# Installs the published CLI from npm on macOS, Windows and Linux and runs it on the
+# sample files in cli/samples. Daily, and when this workflow or the samples change.
+name: CLI on every platform
+on:
+  workflow_dispatch:
+  schedule: [{ cron: '17 6 * * *' }]
+  push:
+    paths: ['.github/workflows/cli.yml', 'cli/samples/**']
+permissions:
+  contents: read
+jobs:
+  cli:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [20, 22]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '${{ matrix.node }}' }
+      - name: Install
+        run: npm install -g redactmark@latest && redactmark --version
+      - name: check finds what the samples give away
+        shell: bash
+        working-directory: cli/samples
+        run: |
+          set +e
+          redactmark check . --json > check.json; code=$?
+          set -e
+          test "$code" = 1
+          node -e "const r=require('./check.json'); const f=r.files.find(x=>x.file==='client-letter.docx'); if(!f.items.some(i=>i.severity==='leak')) throw new Error('no leak found in client-letter.docx'); if(r.files.some(x=>x.status==='error')) throw new Error(JSON.stringify(r.files.filter(x=>x.status==='error')))"
+      - name: find reads text, PDF, Word and a photo (OCR)
+        shell: bash
+        working-directory: cli/samples
+        run: |
+          set +e
+          redactmark find . --json > find.json; code=$?
+          set -e
+          test "$code" = 1
+          node -e "const r=require('./find.json'); for (const n of ['notes.txt','letter-basic.pdf','client-letter.docx','phone-scan.jpg']) { const f=r.files.find(x=>x.file===n); if(!f||!f.items.length) throw new Error('nothing found in '+n) }"
+      - name: fix needs a key, and --dry-run works without one
+        shell: bash
+        working-directory: cli/samples
+        run: |
+          set +e
+          redactmark fix notes.txt; code=$?
+          set -e
+          test "$code" = 3
+          set +e
+          redactmark fix . --dry-run --quiet; code=$?
+          set -e
+          test "$code" = 1
