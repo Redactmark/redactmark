@@ -1,5 +1,78 @@
 # Changelog
 
+Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
+`npx @redactmark/mcp@latest update` for the AI tools.
+
+## 2026-12-24
+
+**CLI 0.5.0**
+
+**`find` looks for more and in more files, so a build that passed before can fail.** To leave a
+false alarm out, use `redactmark allow`, below.
+
+- Finds passwords and keys the way each language and settings file writes them: Kubernetes, Docker,
+  Terraform, Ansible, Java, C, C++, Rust, C#, Go, PHP, Ruby, SQL, XML, shell commands and more.
+- Reads every plain-text file in a folder, such as `Dockerfile`, `Makefile` and `.bashrc`.
+- Finds national ID numbers, and a person's own numbers after a label, such as patient and policy
+  numbers, by default. Names in more languages when `name` is on.
+- Leaves out lines that only point to a password, such as `password: string`, Terraform's
+  `var.db_password` and Ansible's `!vault`. Simple made-up passwords in tests and docs are counted
+  instead of listed. `--examples` lists them.
+- New: `redactmark allow <file>:<line>` leaves a false alarm out of the next runs. `redactmark.yml`
+  holds what is allowed or always listed, by folder, file, kind, text or pattern.
+- Shows what was found first, in color. `--verbose` names every file it read or skipped. On GitHub
+  Actions, notes appear beside the lines. If a script reads the text output, use `--json` instead,
+  because the layout changed. Exit codes are the same.
+- A very tall picture no longer ends the run, and a file that was only partly readable no longer
+  counts as clean.
+- **Redact these again if you used an earlier version:** code with a typed password, such as
+  `const password: string = "…"`, because `fix` left the password in the copy. Also Excel files with
+  an empty entry in their list of texts, and Word files with an empty smart tag, which some other
+  programs write.
+
+There was no public 0.4.0, 0.4.1 or 0.4.2. Everything in them is in 0.5.0.
+
+## 2026-12-23
+
+**CLI 0.3.1**
+
+- **Redact these again if you used 0.3.0 or earlier:** Excel files with formulas that read a redacted
+  cell, text boxes, charts, a data model, Power Query, embedded files or links to other workbooks, and
+  Word files with charts, embedded files, mail merge, citations, form controls or macros. A copy could
+  keep some of the original details.
+- `fix` leaves out hidden tabs, rows and columns, and says which. `--keep-hidden` keeps them.
+- `find` and `fix` read text boxes, shapes, chart titles and SmartArt in Excel files.
+- Word and Excel files written by other programs are read in full.
+- Copies of some Word files that did not open now do.
+
+**AI tools 0.2.3**
+
+- Text boxes, shapes, chart titles and SmartArt in Excel files are read and redacted. The answer names
+  one that can't be read.
+- Redacted Excel copies leave out hidden tabs, rows and columns unless you ask to keep them.
+
+## 2026-12-22
+
+**CLI 0.3.0**
+
+**A build that passed before can fail**, because files that were skipped before are checked now.
+
+- `check` reads CSV and TSV files. Before, it called every CSV file clean without looking in it.
+- Files and folders that start with a dot, such as `.env`, are read.
+- No part of a found value is printed unless you add `--show-values`. Earlier versions showed the
+  first character and the last two, so older build logs may hold parts of values.
+- `--show-values` is refused in builds. `--hide-names` leaves out file, tab and picture names.
+
+## 2026-12-17
+
+- **CLI 0.2.0:** Excel, CSV and TSV files, and stand-ins such as Person 1 with `--style standin`.
+- **CLI 0.2.1:** reads over 100 kinds of text, log and code files. `check` reads text files too.
+- **AI tools 0.2.0:** Excel, CSV and TSV files, and long files in pages.
+- **AI tools 0.2.1:** ID numbers after a label, IP addresses, IBANs, Canadian SINs and postal codes, and
+  passport numbers. Any plain-text file is read.
+- **AI tools 0.2.2:** national ID numbers from the UK, Australia, India, the Netherlands and Spain, and
+  vehicle identification numbers.
+
 ## 2026-12-16
 
 - **CLI 0.1.0** (`redactmark` on npm): `check`, `find`, `fix` and `verify` for PDFs, Word
@@ -7,6 +80,7 @@
 - **Redactor:** a match found more than once is shown as one row with a count; reason pickers
   appear only when needed; form fields in Hidden file details can be shown on the page; large
   photos are read faster and work on iPhone.
+- **CLI 0.1.1 and AI tools 0.1.4:** need Node.js 22.13 or later.
 
 ## 2026-12-15
 
