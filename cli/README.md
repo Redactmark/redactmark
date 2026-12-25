@@ -4,17 +4,19 @@ Check, find and redact personal data in PDFs, Word and Excel files and pictures 
 command line.
 Everything runs on your computer: your files are not uploaded anywhere.
 
-- **`check`** finds what a "redacted" file still gives away: text under black boxes, text
+- **`find`** finds passwords and private details in files: API keys, emails, phone numbers, Social Security,
+  card, bank and tax ID numbers, national ID, passport and patient or policy numbers from many
+  countries, birth dates, addresses, and your own words. Add `--add name` for people's names and
+  `--add org` for companies. Scanned pages and photos are read with OCR. Free.
+- **`check`** checks a redacted file for what is still hidden in it: text under black boxes, text
   outside the page or in the page's color, notes, tracked changes, hidden Word text, hidden Excel
   tabs, rows and columns, document details and photo details such as GPS position. In text,
   CSV and code files it reports personal data, keys and passwords left in, and characters that do not
-  show on screen. Free.
-- **`find`** lists personal data and secrets in files: emails, phone numbers, Social Security,
-  card, bank and tax ID numbers, national ID, passport and patient or policy numbers from many
-  countries, birth dates, addresses, API keys and passwords, and your own words. Add `--add name` for
-  people's names and `--add org` for companies. Scanned pages and photos are read with OCR. Free.
-- **`fix`** saves redacted copies and checks each one by reading it back. Needs a Pro key.
+  show on screen. It does not look for private details that anyone can see on the page: that is `find`. Free.
+- **`redact`** saves redacted copies and checks each one by reading it back. Needs a Pro key.
 - **`verify`** confirms a redacted copy holds nothing from the original. Free.
+
+`redactmark` alone shows what it can do, and `redactmark find --help` explains one command.
 
 Works on macOS, Windows and Linux, with Node.js 22.13 or later.
 
@@ -24,7 +26,7 @@ Works on macOS, Windows and Linux, with Node.js 22.13 or later.
 npm install -g redactmark
 ```
 
-Or run it without installing: `npx redactmark check report.pdf`.
+Or run it without installing: `npx redactmark find .`
 
 ## Check a file someone says is redacted
 
@@ -78,10 +80,10 @@ Next: change these passwords, then remove them from the files.
 
 ```
 redactmark key set                 # once: paste the key from your receipt email
-redactmark fix contracts/ --out redacted/
-redactmark fix letter.docx --dry-run
-redactmark fix clients.xlsx --drop-tab Archive
-redactmark fix customers.csv --style standin
+redactmark redact contracts/ --out redacted/
+redactmark redact letter.docx --dry-run
+redactmark redact clients.xlsx --drop-tab Archive
+redactmark redact customers.csv --style standin
 ```
 
 - **PDFs** are rebuilt from page pictures with black boxes burned in. No text, form fields,
@@ -122,8 +124,8 @@ redactmark verify out/letter.redacted.pdf --original letter.pdf
 | --- | --- |
 | 0 | Nothing found, or every copy saved |
 | 1 | Something found, or a check failed |
-| 2 | A file could not be read, or a usage mistake |
-| 3 | `fix` needs a Pro key |
+| 2 | A file could not be read, a usage mistake, or `allow` added nothing |
+| 3 | `redact` needs a Pro key |
 
 `--json` prints the results as JSON and `--sarif` as SARIF 2.1, which code scanning tools
 read. For example, fail a build when a PDF in `docs/` leaks text:
@@ -136,7 +138,55 @@ On GitHub Actions, `find` and `check` also put a note beside each line with a fi
 GitHub shows for a step. They never hold the value. With `--hide-names`, or for a finding without a line
 number, such as one in a PDF, there is none.
 
-For `fix` in CI, set the key in the `REDACTMARK_LICENSE_KEY` environment variable.
+### Only what changed
+
+```
+redactmark find --staged --preset code
+redactmark find --since main --preset code
+```
+
+`--staged` searches the lines you are about to commit, as `git add` saved them. `--since` searches the lines added since a
+commit, or since your branch left another one. The whole file is read, so the words around a value are seen, but only
+findings on added lines are listed. Word, Excel, PDF and picture files have no lines, so a changed one is searched in full.
+
+To stop a commit with a password in it, put this in `.git/hooks/pre-commit` and make the file executable:
+
+```
+#!/bin/sh
+npx --no-install redactmark find --staged --preset code
+```
+
+`git commit --no-verify` skips a hook, so keep the check in your build too. In a pull request on GitHub, set
+`fetch-depth: 2` on the checkout step and use `--since HEAD~1`. `--since` compares the start with the end: a password
+added in one commit and removed in the next is not listed, but it is still in the history.
+
+### Fail only on new problems
+
+```
+redactmark baseline . --preset code
+```
+
+This writes how many problems each file has now to `redactmark-baseline.yml`. Commit that file. From then on `find`, run
+from the same folder, fails only when a file has more of a kind than before, and says how many known ones it left out.
+
+- It holds counts, never values. So when a file has one more, all of that kind in it are listed.
+- With `--staged` or `--since`, a finding on an added line always fails. That catches an old password swapped for a new
+  one, which a full run can't notice.
+- A renamed file counts as new. Run `redactmark baseline .` again to update the list.
+- `--no-baseline` lists everything.
+
+For a false alarm use `redactmark allow`. The baseline is for real problems you haven't got to yet.
+
+For `redact` in CI, set the key in the `REDACTMARK_LICENSE_KEY` environment variable.
+
+### Text from a pipe
+
+```
+git diff | redactmark find - --preset code
+```
+
+In Windows PowerShell 5, letters such as é turn into `??` in a pipe. Save the text to a file and check that,
+or use PowerShell 7.
 
 `find` leaves out made-up passwords of one simple word, such as `foobar`, in tests, examples and docs, and
 says how many. `--examples` lists them. Keys, tokens and any other password are always listed.
@@ -145,25 +195,30 @@ says how many. `--examples` lists them. Keys, tokens and any other password are 
 
 | Option | For | |
 | --- | --- | --- |
-| `--preset <id>` | find, fix, verify | `standard` (default), `recruiter`, `finance` |
-| `--types <list>` | | Only these finders: `email, phone, name, org, secret, ssn, card, bank, ein, dob, address, natid, ids, refs, intl, data, vin, year` |
+| `--preset <name>` | find, redact, verify | `standard` (default), `recruiter`, `finance`, `code` (passwords, keys, card and Social Security numbers), or your own |
+| `--types <list>` | | Only these finders: `email, phone, name, org, secret, ssn, card, bank, ein, dob, address, natid, ids, refs, intl, data, vin, year`. `password`, `key` and `token` mean `secret`. `redactmark types` explains each |
 | `--add <list>`, `--skip <list>` | | Add finders to the preset, or leave some out |
 | `--term <words>` | | Your own words to find (repeatable) |
 | `--terms-file <file>` | | Your own words, one per line |
 | `--allow <words>` | | Words never to redact, such as your company's name |
+| `--staged` | find | Only the lines you are about to commit |
+| `--since <commit>` | find | Only the lines added since a commit or branch |
+| `--no-baseline` | find | List the known problems in `redactmark-baseline.yml` too |
+| `--ocr-minutes <n>` | find | Minutes for the pictures in folders, and as many for scanned pages (default 1, or `all`) |
 | `--config <file>` | | Settings file (default: `redactmark.yml` and `.redactmark.json` in the current folder) |
-| `--out <folder>` | fix | Where to save copies (default: next to each file, as `name.redacted.ext`) |
-| `--style <style>` | fix | Word, Excel, CSV and text files: `blocks`, `redacted`, `type` or `standin` |
+| `-o`, `--out <folder>` | redact | Where to save copies (default: next to each file, as `name.redacted.ext`) |
+| `--style <style>` | redact | Word, Excel, CSV and text files: `blocks`, `redacted`, `type` or `standin` |
 | `--examples` | find | List the simple made-up passwords of tests, examples and docs too |
-| `--force` | fix | Replace copies that already exist |
-| `--dry-run` | fix | Show what would be redacted, save nothing (free) |
+| `--force` | redact | Replace copies that already exist |
+| `-n`, `--dry-run` | redact | Show what would be redacted, save nothing (free) |
 | `--original <file>` | verify | The file the copy was made from |
 | `--json`, `--sarif` | all | Machine-readable output |
 | `--show-values` | all | Print the values found (refused in CI) |
 | `--show-values-in-ci` | all | Print them in a build log too |
 | `--hide-names` | all | `file 1`, `tab 2`, `picture 3` instead of file, Excel tab and picture names |
 | `--verbose` | all | Name each file as it is read, and each skipped file with the reason. With `--json` or `--sarif`, on the error output |
-| `--quiet` | all | Only the summary |
+| `-q`, `--quiet` | all | Only the summary |
+| `--no-color` | all | No color. `NO_COLOR=1` does the same |
 
 The finders with less obvious names:
 
@@ -214,9 +269,22 @@ block:
 - Paths start at the folder `redactmark.yml` is in: `*` stays in one folder and `**/` is any folder.
 - `block` comes first, then `except`, then what is allowed.
 - `types` takes the finder names above. `terms`, `preset` and `finders` work here as in `.redactmark.json`.
-- It counts for `find`, `fix` and `verify`, not for `check`. A detail you allow stays in the copy `fix` makes, and
-  `fix` says so.
+- It counts for `find`, `redact` and `verify`, not for `check`. A detail you allow stays in the copy `redact` makes, and
+  `redact` says so.
 - Don't put a real password or card number in it: the file is saved with your project.
+
+### Choose what to look for
+
+`redactmark.yml` can also say what your project looks for, so nobody has to type it:
+
+```yaml
+types: [ssn, card, phone]        # only these, in place of a preset
+presets:
+  payroll: [ssn, bank, name]     # your own: redactmark find . --preset payroll
+```
+
+`--types` and `--preset` on the command line come before `types` in the file. A word Redactmark doesn't know stops the
+run, so a typing mistake never leaves something out.
 
 `.redactmark.json` is the same file Redactmark for AI tools reads. Both files are used when both are there:
 
@@ -236,8 +304,9 @@ well to set it on its own.
 
 - Faces in photos are not found or blurred (the web app does this).
 - HEIC and TIFF pictures can be checked, but not searched or redacted. Save them as JPG or PNG.
-- `find` gives the pictures it comes across in a folder a minute in all, and a hard one a few seconds, so that a build
-  stays quick. The rest count as not fully checked. Name a picture (`redactmark find photo.png`) to read it in full.
+- `find` gives the pictures it comes across in a folder a minute in all, and the scanned pages of PDFs another, so that a
+  build stays quick. The rest count as not fully checked. Name a file (`redactmark find scan.pdf`) to read it in
+  full, or give them more time: `--ocr-minutes 5`, or `--ocr-minutes all`.
 - In a build on Windows with PowerShell 5, `redactmark find . > out.txt` writes the color codes into the file. Set
   `NO_COLOR=1` to leave them out.
 - Old Word (.doc) and Excel (.xls) files are not read. Save them as .docx or .xlsx. An Excel file
@@ -247,14 +316,14 @@ well to set it on its own.
 
 ## What leaves your computer
 
-Nothing from your files. `check`, `find` and `verify` make no network calls at all. `fix`
+Nothing from your files. `check`, `find` and `verify` make no network calls at all. `redact`
 checks your license key with Polar, our payment provider (your key, our organization ID and a
 label such as `CLI on LAPTOP-1`), at most once a day, and keeps working offline for 30 days
 after a successful check. The key is saved in `~/.redactmark/config.json`, readable only by you.
 
 ## Plans
 
-`check`, `find`, `verify` and `fix --dry-run` are free. `fix` needs a paid plan: Pro (monthly or
+`check`, `find`, `verify` and `redact --dry-run` are free. `redact` needs a paid plan: Pro (monthly or
 yearly): see [pricing](https://redactmark.app/pricing/). The same key unlocks the web app and
 Redactmark for AI tools.
 
