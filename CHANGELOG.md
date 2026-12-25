@@ -3,6 +3,33 @@
 Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
 `npx @redactmark/mcp@latest update` for the AI tools.
 
+## 2026-12-25
+
+**CLI 0.7.0**
+
+- New command `mask`: `npm test 2>&1 | redactmark mask` passes a log on with its private details swapped
+  for labels, such as `[Password 1]`. Free.
+- Help for one option: `redactmark help --since`. An option without its value says what can follow.
+- Long files are searched for names in about half the time.
+
+If a script of yours uses the CLI, check this: a misspelled finder under `finders` in `redactmark.yml` now
+ends with exit code 2. It was only a warning before.
+
+Fixes:
+
+- `redact` says when it found nothing to redact. A text, code or CSV file then gets no copy, because it
+  would be the same as the original.
+- `redact` leaves private details out of the copy's name, and out of the names of Excel tabs and tables.
+- A CSV file with formulas gets a note, because what Excel shows for them is not searched.
+- A password on the line below its label is found.
+- Phone numbers with an extension, UK and German addresses, dates such as "March 3rd, 1980" and numbers
+  with unusual spaces are found whole.
+- Grainy scans are cleaned up before they are read.
+
+**AI tools 0.2.5**
+
+- Fixes and security improvements.
+
 ## 2026-12-24
 
 **CLI 0.6.0**
