@@ -30,6 +30,10 @@ If a script of yours uses the CLI, check these. They now end with exit code 2:
 
 There was no public 0.5.1. Everything in it is in 0.6.0.
 
+**AI tools 0.2.4**
+
+- Improvements and fixes.
+
 **CLI 0.5.0**
 
 **`find` looks for more and in more files, so a build that passed before can fail.** To leave a
