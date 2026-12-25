@@ -14,9 +14,10 @@ Everything runs on your computer: your files are not uploaded anywhere.
   CSV and code files it reports personal data, keys and passwords left in, and characters that do not
   show on screen. It does not look for private details that anyone can see on the page: that is `find`. Free.
 - **`redact`** saves redacted copies and checks each one by reading it back. Needs a Pro key.
+- **`mask`** swaps private details in piped text, such as a build log, for labels. Free.
 - **`verify`** confirms a redacted copy holds nothing from the original. Free.
 
-`redactmark` alone shows what it can do, and `redactmark find --help` explains one command.
+`redactmark` alone shows what it can do. `redactmark find --help` explains one command, and `redactmark help --since` one option.
 
 Works on macOS, Windows and Linux, with Node.js 22.13 or later.
 
@@ -98,6 +99,7 @@ redactmark redact customers.csv --style standin
   rows and columns are emptied; `--keep-hidden` keeps them, still hidden.
   Excel's data model, Power Query, macros, embedded files and links to other workbooks are taken
   out. Words in text boxes, shapes, chart titles and SmartArt are searched and redacted like cells.
+  The names of tabs, tables and defined names are searched too. One that holds a value gets a new name, and formulas follow.
   Pictures are kept as they are and not searched. A chart or shape that can't be read is named in
   the output, so you can look at it.
 - **CSV and TSV files** are read as one sheet, so each match says its cell (such as
@@ -107,6 +109,16 @@ redactmark redact customers.csv --style standin
 - **Text, log and code files** (.txt, .log, .json, .env, .lua, .py and 100 more, or any other
   plain-text file you name) get the values replaced. Everything else stays as it was, including
   line endings and the encoding (UTF-8, or UTF-16 with its byte-order mark).
+
+When nothing to redact is found, `redact` says so. A text, code, CSV or TSV file then gets no copy, because it would be the
+same as the original. Other files get one without their hidden data, and everything you can see is still in it.
+
+The copy is called `name.redacted.ext`. A private detail in the name itself is swapped too: `Jane Example 536-22-8145.pdf`
+becomes `Person SSN.redacted.pdf` when names are looked for (`--add name`). Such a copy gets a number (`Person SSN 2`)
+when the name is taken, also with `--force`.
+
+A formula in a CSV file still works in the copy. `redact` and `find` say how many there are, because what Excel shows for
+them is not searched.
 
 Each copy is read back before it is saved; a copy that fails the check is not saved. The
 original is never changed. Automatic finding can miss things, so look over the copies before
@@ -122,7 +134,7 @@ redactmark verify out/letter.redacted.pdf --original letter.pdf
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Nothing found, or every copy saved |
+| 0 | Nothing found. For `redact`: every file was read, and each copy it needed was saved |
 | 1 | Something found, or a check failed |
 | 2 | A file could not be read, a usage mistake, or `allow` added nothing |
 | 3 | `redact` needs a Pro key |
@@ -188,6 +200,42 @@ git diff | redactmark find - --preset code
 In Windows PowerShell 5, letters such as é turn into `??` in a pipe. Save the text to a file and check that,
 or use PowerShell 7.
 
+### Keep private details out of a log
+
+```
+npm test 2>&1 | redactmark mask
+```
+
+The text comes through with its private details swapped for labels: `password: [Password 1]`. The same value gets the
+same label in the whole run. `mask` looks for what `find` does; `--types password` limits it to passwords and keys. The
+number of values replaced goes to the error output, and the exit code is 0 however many there were. If something goes
+wrong, the rest is not written and the exit code is 2.
+
+In a build, the shell only looks at the last program in a pipe, so a failed test would pass. Turn that off:
+
+```yaml
+# GitHub Actions: shell: bash is enough
+- run: npm test 2>&1 | npx redactmark mask
+  shell: bash
+```
+
+```
+# any other bash script
+set -o pipefail
+npm test 2>&1 | redactmark mask
+```
+
+`mask` reads the text as it comes. It keeps the last lines back until the next ones arrive, or for a moment when the
+program is quiet. A password is known by what stands next to it, so one that is printed on its own first, and only named
+later, has already gone through.
+
+Don't use `mask` with `2>&1` in Windows PowerShell 5, the one that comes with Windows. It can print error text, passwords
+included, before `mask` sees it. Use PowerShell 7, Command Prompt or Git Bash. On GitHub Actions, `shell: bash` takes care
+of it. Without `2>&1`, `mask` works there too, but letters such as é turn into `??`, and nothing shows until the program
+ends.
+
+### Made-up passwords
+
 `find` leaves out made-up passwords of one simple word, such as `foobar`, in tests, examples and docs, and
 says how many. `--examples` lists them. Keys, tokens and any other password are always listed.
 
@@ -195,7 +243,7 @@ says how many. `--examples` lists them. Keys, tokens and any other password are 
 
 | Option | For | |
 | --- | --- | --- |
-| `--preset <name>` | find, redact, verify | `standard` (default), `recruiter`, `finance`, `code` (passwords, keys, card and Social Security numbers), or your own |
+| `--preset <name>` | find, redact, mask, verify | `standard` (default), `recruiter`, `finance`, `code` (passwords, keys, card and Social Security numbers), or your own |
 | `--types <list>` | | Only these finders: `email, phone, name, org, secret, ssn, card, bank, ein, dob, address, natid, ids, refs, intl, data, vin, year`. `password`, `key` and `token` mean `secret`. `redactmark types` explains each |
 | `--add <list>`, `--skip <list>` | | Add finders to the preset, or leave some out |
 | `--term <words>` | | Your own words to find (repeatable) |
@@ -316,14 +364,14 @@ well to set it on its own.
 
 ## What leaves your computer
 
-Nothing from your files. `check`, `find` and `verify` make no network calls at all. `redact`
+Nothing from your files. `check`, `find`, `mask` and `verify` make no network calls at all. `redact`
 checks your license key with Polar, our payment provider (your key, our organization ID and a
 label such as `CLI on LAPTOP-1`), at most once a day, and keeps working offline for 30 days
 after a successful check. The key is saved in `~/.redactmark/config.json`, readable only by you.
 
 ## Plans
 
-`check`, `find`, `verify` and `redact --dry-run` are free. `redact` needs a paid plan: Pro (monthly or
+`check`, `find`, `mask`, `verify` and `redact --dry-run` are free. `redact` needs a paid plan: Pro (monthly or
 yearly): see [pricing](https://redactmark.app/pricing/). The same key unlocks the web app and
 Redactmark for AI tools.
 
