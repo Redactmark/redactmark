@@ -5,6 +5,31 @@ Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
 
 ## 2026-12-24
 
+**CLI 0.6.0**
+
+- `fix` is now called `redact`. `fix` still works, but a later version will remove it.
+- `find --staged` searches only the lines you are about to commit, so a git hook can stop a password.
+  `find --since <commit>` does the same for a branch or a pull request.
+- `redactmark baseline .` writes down how many problems each file has now, never the values. Later runs
+  of `find` fail only on new ones.
+- `find -` searches text from a pipe: `git diff | redactmark find -`.
+- `--preset code` looks for passwords, keys, card and Social Security numbers. You can make your own
+  presets in `redactmark.yml`. `redactmark types` lists everything that can be found.
+- Every command has its own help, such as `redactmark find --help`. Short options: `-o` for `--out`,
+  `-n` for `--dry-run`, `-q` for `--quiet`. `--no-color` turns color off.
+- Scans and pictures are read faster. In a folder, `find` spends a minute at most on pictures and
+  another on scanned PDF pages. `--ocr-minutes` changes that.
+- Improvements and fixes.
+
+If a script of yours uses the CLI, check these. They now end with exit code 2:
+
+- An option the command has no use for, such as `find --out x`. It was ignored before.
+- `--json` and `--sarif` together, and a second file after `verify`.
+- `find` with nothing to look for, such as an empty `--types`. It ended with 0 before.
+- `allow` when it added nothing. It ended with 1 before.
+
+There was no public 0.5.1. Everything in it is in 0.6.0.
+
 **CLI 0.5.0**
 
 **`find` looks for more and in more files, so a build that passed before can fail.** To leave a
