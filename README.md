@@ -14,7 +14,7 @@ The source code is not published here.
 | --- | --- | --- |
 | **Redactor** | Find and remove personal data in PDFs, Word and Excel files and photos, in your browser. Black bars are burned in and hidden data is removed, then the file is checked for leaks before you download it. | [redactmark.app/app](https://redactmark.app/app/) |
 | **Checker** | Free. Shows what a "redacted" file still gives away: text under black boxes, hidden text, notes, tracked changes, document details and photo GPS. | [redactmark.app/check](https://redactmark.app/check/) |
-| **CLI** | `check`, `find`, `redact`, `mask` and `verify` from the command line, for folders and automated jobs, on macOS, Windows and Linux. | [cli/](cli/README.md), `npm install -g redactmark` |
+| **CLI** | `check`, `find`, `redact`, `mask`, `run` and `verify` from the command line, for folders and automated jobs, on macOS, Windows and Linux. | [cli/](cli/README.md), `npm install -g redactmark` |
 | **AI tools** | A local MCP server that lets Claude, Cursor, VS Code, Codex and Gemini CLI read and redact your files without seeing the personal data in them. | [Redactmark/redactmark-mcp](https://github.com/Redactmark/redactmark-mcp), `@redactmark/mcp` |
 
 ## What stays private
@@ -26,7 +26,7 @@ The source code is not published here.
 
 ## Plans
 
-The checker, and the CLI's `check`, `find`, `mask` and `verify` commands, are free. The redactor has a
+The checker, and the CLI's `check`, `find`, `mask`, `run` and `verify` commands, are free. The redactor has a
 free plan for small files. Pro (monthly or yearly) unlocks everything, including the CLI's
 `redact` and the AI tools. See [pricing](https://redactmark.app/pricing/).
 
