@@ -40,15 +40,15 @@ jobs:
           set -e
           test "$code" = 1
           node -e "const r=require('./find.json'); for (const n of ['notes.txt','letter-basic.pdf','client-letter.docx','phone-scan.jpg']) { const f=r.files.find(x=>x.file===n); if(!f||!f.items.length) throw new Error('nothing found in '+n) }"
-      - name: fix needs a key, and --dry-run works without one
+      - name: redact needs a key, and --dry-run works without one
         shell: bash
         working-directory: cli/samples
         run: |
           set +e
-          redactmark fix notes.txt; code=$?
+          redactmark redact notes.txt; code=$?
           set -e
           test "$code" = 3
           set +e
-          redactmark fix . --dry-run --quiet; code=$?
+          redactmark redact . --dry-run --quiet; code=$?
           set -e
           test "$code" = 1
