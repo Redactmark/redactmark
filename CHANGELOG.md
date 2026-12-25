@@ -5,6 +5,13 @@ Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
 
 ## 2026-12-25
 
+**CLI 0.8.0**
+
+- New command `run`: `redactmark run -- claude -p "Review this change"` starts Claude Code in a build, and
+  stops it before it sends private details to Claude. `--report` only lists what is found. Free.
+- On GitHub, there is a step for it: `Redactmark/redactmark-action/guard@v1`.
+  [How it works](https://redactmark.app/docs/cli/run/).
+
 **CLI 0.7.0**
 
 - New command `mask`: `npm test 2>&1 | redactmark mask` passes a log on with its private details swapped

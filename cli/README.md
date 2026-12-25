@@ -15,6 +15,7 @@ Everything runs on your computer: your files are not uploaded anywhere.
   show on screen. It does not look for private details that anyone can see on the page: that is `find`. Free.
 - **`redact`** saves redacted copies and checks each one by reading it back. Needs a Pro key.
 - **`mask`** swaps private details in piped text, such as a build log, for labels. Free.
+- **`run`** starts Claude Code in a build, and stops it before it sends private details to Claude. Free.
 - **`verify`** confirms a redacted copy holds nothing from the original. Free.
 
 `redactmark` alone shows what it can do. `redactmark find --help` explains one command, and `redactmark help --since` one option.
@@ -231,19 +232,68 @@ later, has already gone through.
 
 Don't use `mask` with `2>&1` in Windows PowerShell 5, the one that comes with Windows. It can print error text, passwords
 included, before `mask` sees it. Use PowerShell 7, Command Prompt or Git Bash. On GitHub Actions, `shell: bash` takes care
-of it. Without `2>&1`, `mask` works there too, but letters such as é turn into `??`, and nothing shows until the program
-ends.
+of it. Without `2>&1`, `mask` works there too, but nothing shows until the program ends, letters such as é turn into `??`,
+and a number with special spaces between its digits can be missed. To avoid that, run
+`$OutputEncoding = [Text.UTF8Encoding]::new()` first.
 
 ### Made-up passwords
 
 `find` leaves out made-up passwords of one simple word, such as `foobar`, in tests, examples and docs, and
 says how many. `--examples` lists them. Keys, tokens and any other password are always listed.
 
+### Check what Claude Code sends
+
+```
+npm install -g @anthropic-ai/claude-code redactmark
+redactmark run -- claude -p "Review this change" --allowedTools "Read,Grep"
+```
+
+Everything Claude Code sends to Claude is searched on the build machine first: the prompt, the files it reads, `CLAUDE.md`,
+and the output of commands. When a private detail is in it, that request and all later ones are not sent, and the build
+fails. The log says which file and line, and never the value.
+
+- It looks for passwords, keys, card and Social Security numbers. `--preset`, `--types`, `--add` and `redactmark.yml`
+  change that, and `redactmark allow` works for false alarms.
+- A pull request can change `redactmark.yml`. So that file can add kinds, but not leave out passwords, keys, card and Social
+  Security numbers. Only `--types` and `--skip` do that. What it allows, and its `run` settings, do count, so have changes to
+  it approved, for example with a CODEOWNERS file.
+- `--report` sends everything and lists what was found. Start with it to see what your project would run into.
+- Pictures and PDFs are not searched, so they stop Claude Code too. `--allow-pictures` lets them through.
+- A setting in the project that would send Claude Code to another address does not get past the check.
+- If the check itself does not work, nothing is sent and the exit code is 2.
+
+In `redactmark.yml`:
+
+```yaml
+run:
+  when_found: report     # or stop, which is the default
+  pictures: allow        # or stop, which is the default
+```
+
+What it does not do:
+
+- It does not see what a command sends somewhere by itself, such as an upload, or what goes to connected tools (MCP).
+- Text that is encrypted or packed is not recognized. Base64 and hex are read back one level deep.
+- Settings that your organization gives Claude Code come before everything else. When they are files on the machine and lead
+  past the check, nothing is started. Ones set in the claude.ai console, the Windows registry or a macOS profile can't be
+  seen.
+- It works with Claude's own API and with gateways set in `ANTHROPIC_BASE_URL`, not with Amazon Bedrock, Google Cloud or
+  Microsoft Foundry.
+- Behind a company proxy (`HTTPS_PROXY`) it needs Node.js 24.5 or later, or 22.21 or later in the 22 line.
+
+`--listen <file>` starts only the check, for a build where another step starts Claude Code. The GitHub Action uses it.
+
+| Exit code of `run` | Meaning |
+| --- | --- |
+| Claude Code's own | Nothing found, or `--report` |
+| 1 | A private detail or a picture was about to be sent |
+| 2 | The check did not work, or nothing went through it |
+
 ## Options
 
 | Option | For | |
 | --- | --- | --- |
-| `--preset <name>` | find, redact, mask, verify | `standard` (default), `recruiter`, `finance`, `code` (passwords, keys, card and Social Security numbers), or your own |
+| `--preset <name>` | find, redact, mask, run, verify | `standard` (default), `recruiter`, `finance`, `code` (passwords, keys, card and Social Security numbers), or your own |
 | `--types <list>` | | Only these finders: `email, phone, name, org, secret, ssn, card, bank, ein, dob, address, natid, ids, refs, intl, data, vin, year`. `password`, `key` and `token` mean `secret`. `redactmark types` explains each |
 | `--add <list>`, `--skip <list>` | | Add finders to the preset, or leave some out |
 | `--term <words>` | | Your own words to find (repeatable) |
@@ -260,6 +310,9 @@ says how many. `--examples` lists them. Keys, tokens and any other password are 
 | `--force` | redact | Replace copies that already exist |
 | `-n`, `--dry-run` | redact | Show what would be redacted, save nothing (free) |
 | `--original <file>` | verify | The file the copy was made from |
+| `--report` | run | List what is found, and send it all the same |
+| `--allow-pictures` | run | Send pictures and PDFs, which are not searched |
+| `--listen <file>` | run | Start only the check, and write its address to this file |
 | `--json`, `--sarif` | all | Machine-readable output |
 | `--show-values` | all | Print the values found (refused in CI) |
 | `--show-values-in-ci` | all | Print them in a build log too |
@@ -364,14 +417,15 @@ well to set it on its own.
 
 ## What leaves your computer
 
-Nothing from your files. `check`, `find`, `mask` and `verify` make no network calls at all. `redact`
+Nothing from your files. `check`, `find`, `mask` and `verify` make no network calls at all. `run`
+sends nothing of its own: it passes on what Claude Code sends to Claude. `redact`
 checks your license key with Polar, our payment provider (your key, our organization ID and a
 label such as `CLI on LAPTOP-1`), at most once a day, and keeps working offline for 30 days
 after a successful check. The key is saved in `~/.redactmark/config.json`, readable only by you.
 
 ## Plans
 
-`check`, `find`, `mask`, `verify` and `redact --dry-run` are free. `redact` needs a paid plan: Pro (monthly or
+`check`, `find`, `mask`, `run`, `verify` and `redact --dry-run` are free. `redact` needs a paid plan: Pro (monthly or
 yearly): see [pricing](https://redactmark.app/pricing/). The same key unlocks the web app and
 Redactmark for AI tools.
 
