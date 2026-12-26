@@ -5,6 +5,14 @@ Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
 
 ## 2026-12-25
 
+**CLI 0.8.1**
+
+Fixes:
+
+- A private key is found even if part of it is missing, for example when only the first or last lines were
+  copied.
+- `run` also stops Claude Code when it reads only the middle of a private key file.
+
 **CLI 0.8.0**
 
 - New command `run`: `redactmark run -- claude -p "Review this change"` starts Claude Code in a build, and
