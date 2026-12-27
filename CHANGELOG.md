@@ -3,6 +3,43 @@
 Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
 `npx @redactmark/mcp@latest update` for the AI tools.
 
+## 2026-12-27
+
+**CLI 0.10.0**
+
+- `redactmark run --hide` puts labels such as `[SSN 1]` in place of private details and lets Claude Code carry on,
+  instead of stopping it. It's part of Pro, for your own projects.
+- Builds of your own projects don't use up one of your devices any more.
+- `run` can look for names, organizations and years. Try it with `--report` first.
+- With `--add name`, everything under a heading such as "First name" or "Assigned to" counts as a name, in CSV,
+  Excel, JSON and YAML files.
+
+Fixes:
+
+- `redact` no longer refuses to save a copy because a short name is also part of another word, such as "Al" in
+  "total". If a name is also an ordinary word, such as "Will", the word stays in the copy and `redact` says so.
+- An email address with a word such as "case" in it isn't mistaken for a case number any more.
+- `redactmark key set` and `key remove` don't empty a settings file that has a typo in it.
+- Improvements to how numbers in scans and pictures are found and covered.
+- Other small improvements and fixes.
+
+**CLI 0.9.0**
+
+- A new name finder recognizes many more people and organizations, and more names that aren't English
+  (`--add name,org`). It runs on your computer. You may see names that weren't listed before, and some of the
+  organizations will be wrong, so look them over.
+- In a project with a lot of code, looking for names takes about twice as long as before.
+- If names can't be checked, `find` lists the file as not read and ends with exit code 2. `mask` and `run` stop.
+
+Fixes:
+
+- `find` and `mask` are much faster on long files with a lot of private details in them.
+- Pro stays on if the license server has a problem. If you removed this computer from your devices, Pro comes
+  back as long as you have a free one.
+- `redactmark key set` and `key remove` keep your other settings.
+- `mask` and `find -` warn you if Windows PowerShell 5 seems to have changed letters such as é.
+- Other small improvements and fixes.
+
 ## 2026-12-25
 
 **CLI 0.8.1**
