@@ -3,6 +3,25 @@
 Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
 `npx @redactmark/mcp@latest update` for the AI tools.
 
+## 2026-12-27
+
+**CLI 0.9.0**
+
+- A new name finder recognizes many more people and organizations, and more names that aren't English
+  (`--add name,org`). It runs on your computer. You may see names that weren't listed before, and some of the
+  organizations will be wrong, so look them over.
+- In a project with a lot of code, looking for names takes about twice as long as before.
+- If names can't be checked, `find` lists the file as not read and ends with exit code 2. `mask` and `run` stop.
+
+Fixes:
+
+- `find` and `mask` are much faster on long files with a lot of private details in them.
+- Pro stays on if the license server has a problem. If you removed this computer from your devices, Pro comes
+  back as long as you have a free one.
+- `redactmark key set` and `key remove` keep your other settings.
+- `mask` and `find -` warn you if Windows PowerShell 5 seems to have changed letters such as é.
+- Other small improvements and fixes.
+
 ## 2026-12-25
 
 **CLI 0.8.1**
