@@ -3,6 +3,12 @@
 Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
 `npx @redactmark/mcp@latest update` for the AI tools.
 
+## 2026-12-29
+
+**CLI 0.10.1**
+
+- Security improvements on Windows.
+
 ## 2026-12-27
 
 **CLI 0.10.0**
