@@ -26,9 +26,9 @@ The source code is not published here.
 
 ## Plans
 
-The checker, and the CLI's `check`, `find`, `mask`, `run` and `verify` commands, are free. The redactor has a
-free plan for small files. Pro (monthly or yearly) unlocks everything, including the CLI's
-`redact` and the AI tools. See [pricing](https://redactmark.app/pricing/).
+The checker, and the CLI's `check`, `find`, `mask`, `run` and `verify` commands, are free. So is letting AI apps
+read files with the private details hidden. The redactor has a free plan for small files. Pro (monthly or
+yearly) unlocks everything, including redacted copies from the CLI and the AI tools. See [pricing](https://redactmark.app/pricing/).
 
 ## Help
 

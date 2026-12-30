@@ -3,6 +3,27 @@
 Newest first. To update, run `npm install -g redactmark@latest` for the CLI, or
 `npx @redactmark/mcp@latest update` for the AI tools.
 
+## 2026-12-30
+
+**AI tools 0.3.1**
+
+- You can use the AI tools for free now. Without a key, your AI app can read files masked, mask text and check
+  redacted copies.
+- With Pro, the file guard stops AI apps from opening private files themselves.
+- With Pro, setup can protect Documents, Desktop and Downloads too. You can leave out folders and files in them.
+- With Pro, name maps keep the same placeholders in every session.
+- New command `history`: shows what your AI apps read through Redactmark.
+- It reads PowerPoint, OpenDocument, RTF, email, contact and calendar files.
+- A new name finder recognizes many more company names. It runs on your computer.
+- Files with the real details filled in can only be saved as .txt, .csv or .tsv, in a protected folder.
+
+Fixes:
+
+- It finds a private key even if part of it is missing.
+- There are fewer false alarms in code, and scans are read faster.
+- If you removed a device in the customer portal and use it again, Pro stays on as long as you have a free one.
+- Other small improvements and fixes.
+
 ## 2026-12-29
 
 **CLI 0.10.1**
